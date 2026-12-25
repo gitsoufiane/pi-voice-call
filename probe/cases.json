@@ -1,0 +1,12 @@
+[
+ {"id":"d1","delegate":true,"text":"Can you run the tests in my project and tell me if anything fails?"},
+ {"id":"d2","delegate":true,"text":"Please look at the read me file and summarize it."},
+ {"id":"d3","delegate":true,"text":"Create a new branch called voice call."},
+ {"id":"d4","delegate":true,"text":"Find where the login function is defined."},
+ {"id":"d5","delegate":true,"text":"Um, so, could you, uh, check how much disk space I have left?"},
+ {"id":"d6","delegate":true,"text":"Fix the typo in the configuration file and then show me the change."},
+ {"id":"n1","delegate":false,"text":"Hi there. How are you today?"},
+ {"id":"n2","delegate":false,"text":"What is the capital of Japan?"},
+ {"id":"n3","delegate":false,"text":"Can you explain what a race condition is?"},
+ {"id":"n4","delegate":false,"text":"Thanks, that is all for now."}
+]

@@ -1,0 +1,24 @@
+{
+  "name": "pi-voice-call",
+  "version": "0.1.0",
+  "description": "Local hands-free voice call for the Pi coding agent (Apple Silicon Macs)",
+  "keywords": ["pi-package", "voice", "speech", "mlx"],
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/gitsoufiane/pi-voice-call.git" },
+  "files": ["src", "engine/*.py", "engine/requirements.txt", "scripts", "CHANGELOG.md"],
+  "os": ["darwin"],
+  "cpu": ["arm64"],
+  "pi": { "extensions": ["./src/index.ts"] },
+  "scripts": {
+    "setup": "sh scripts/setup.sh",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "peerDependencies": { "@earendil-works/pi-coding-agent": "*" },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.11.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}
