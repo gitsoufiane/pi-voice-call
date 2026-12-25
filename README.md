@@ -18,10 +18,11 @@ The voice runs on your Mac. Your audio does not leave it.
 ## Install
 
 ```sh
-git clone https://github.com/gitsoufiane/pi-voice-call
-sh pi-voice-call/scripts/setup.sh   # voice engine and models, in ~/.local/share/pi-voice-call
-pi install ./pi-voice-call
+pi install git:github.com/gitsoufiane/pi-voice-call
+sh ~/.pi/agent/git/github.com/gitsoufiane/pi-voice-call/scripts/setup.sh
 ```
+
+The second command is needed once. It puts the voice engine and the models in `~/.local/share/pi-voice-call` and the Hugging Face cache.
 
 Start Pi, type `/call`, wait for "listening", and talk. macOS asks once for the microphone.
 
@@ -39,6 +40,40 @@ Start Pi, type `/call`, wait for "listening", and talk. macOS asks once for the 
 - Say a task, and Pi gets it as a `[voice]` message. Speak again to add to it or correct it.
 - Say "cancel that task" to stop Pi.
 - The call ends by itself after 15 quiet minutes.
+
+## Models
+
+All of them run on your Mac.
+
+| Job | Model |
+|---|---|
+| Listen, decide, answer, and send tasks to Pi | [AmphionLive 1.0 9B, 4-bit](https://huggingface.co/AmphionLive/AmphionLive-1.0-9B-MLX-4bit) |
+| Speak | [Kokoro 82M](https://huggingface.co/mlx-community/Kokoro-82M-bf16) |
+| Judge whether you finished your sentence | [Smart Turn v3](https://huggingface.co/mlx-community/smart-turn-v3) |
+| Detect speech | [Silero VAD](https://github.com/snakers4/silero-vad) |
+
+The task itself is done by the model that you chose in Pi.
+
+## Benchmarks
+
+Apple M4 Pro, 48 GB. Mostly computer-made speech and small samples, so read them as estimates.
+
+| Voice model | Tasks sent to Pi | Small talk sent by mistake | Work per 80 ms of audio | Peak memory |
+|---|---|---|---|---|
+| **AmphionLive 9B (default)** | 6 of 6 | 1 of 4 | 34 ms | 8.9 GB |
+| AmphionLive 4B | 6 of 6 | 1 of 4 | 25 ms | 5.3 GB |
+| NemotronLabs VoiceChat 11B | 3 of 6 | 0 of 4 | 67 ms | 10.8 GB |
+
+| In a real Pi session, with the 9B | Result |
+|---|---|
+| You stop talking, the voice starts | 1.0 to 1.3 s |
+| You stop talking, Pi has the task | 2.4 to 2.6 s |
+| Pi is done, the voice reads the result | 0.6 to 0.9 s |
+| Finished sentences answered early (538 real recordings) | 92% |
+| Unfinished sentences cut off (same recordings) | 1% |
+| Speed after 10 minutes of talk | 36 ms per 80 ms of audio (35 ms at the start) |
+
+Method, scripts and what is not measured: [docs/benchmarks.md](docs/benchmarks.md).
 
 ## Safety
 
@@ -65,11 +100,14 @@ Speech can be misheard, and other people can be heard too.
 - If you pause where the sentence already sounds complete, your request reaches Pi in two parts.
 - Pi does not see small talk with the voice, only requests.
 
-More: [comparison with Claude Code's call](docs/comparison.md), [test results](docs/benchmarks.md), [research](docs/research.md).
+More: [comparison with Claude Code's call](docs/comparison.md), [research](docs/research.md).
 
 ## Develop
 
 ```sh
+git clone https://github.com/gitsoufiane/pi-voice-call && cd pi-voice-call
+sh scripts/setup.sh
+pi install .
 npm install --ignore-scripts
 npm run check && npm test
 ~/.local/share/pi-voice-call/venv/bin/python -m unittest discover -s test -p '*_test.py'
