@@ -1,28 +1,34 @@
-"""Score Smart Turn v3 on real (not synthetic) English speech with turn-end labels. Arg: parquet file."""
+"""Score the turn model on LiveKit's eot-bench (real English calls), 480 ms into each pause.
+
+Needs pyarrow and: hf download livekit/eot-bench-data --repo-type dataset --include 'data/en/*' --local-dir DIR
+Args: DIR
+"""
 
 import io
 import sys
+from pathlib import Path
 
 import numpy as np
 import pyarrow.parquet as pq
 import soundfile as sf
-from mlx_audio.vad import load
-from scipy.signal import resample_poly
+from huggingface_hub import hf_hub_download
 
-model = load("mlx-community/smart-turn-v3")
-table = pq.read_table(sys.argv[1]).to_pylist()
-rows = [r for r in table if r["language"] == "eng" and str(r["synthetic"]) != "True"]
-scores = []
-for row in rows[:1500]:
-    audio, rate = sf.read(io.BytesIO(row["audio"]["bytes"]), dtype="float32", always_2d=True)
-    audio = audio.mean(axis=1)
-    if rate != 16_000:
-        audio = resample_poly(audio, 16_000, rate).astype(np.float32)
-    scores.append((model.predict_endpoint(audio, sample_rate=16_000).probability, str(row["endpoint_bool"]) == "True"))
-done = [p for p, end in scores if end]
-going = [p for p, end in scores if not end]
-print(f"{len(scores)} clips: {len(done)} finished, {len(going)} not finished")
-for threshold in (0.5, 0.7, 0.9, 0.95, 0.98):
-    fast = sum(p >= threshold for p in done) / max(1, len(done))
-    cut = sum(p >= threshold for p in going) / max(1, len(going))
-    print(f"threshold {threshold}: finished turns answered fast {fast:.0%}, unfinished turns cut off early {cut:.0%}")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "engine"))
+from turns import CHECK_FRAMES, FRAME, RATE, TURN_FILE, TURN_MODEL, TURN_REVISION, TurnJudge  # noqa: E402
+
+judge = TurnJudge(hf_hub_download(TURN_MODEL, TURN_FILE, revision=TURN_REVISION))
+after = CHECK_FRAMES * FRAME / RATE
+ends, pauses = [], []
+for file in sorted(Path(sys.argv[1]).glob("data/en/*.parquet")):
+    for row in pq.read_table(file).to_pylist():
+        audio, _ = sf.read(io.BytesIO(row["audio"]["bytes"]), dtype="float32")
+        for span in row["silence_spans"]:
+            length = span["end"] - span["start"]
+            if length > 5:
+                continue
+            # A pause shorter than the check is never cut off.
+            score = judge(audio[: int((span["start"] + after) * RATE)]) if length >= after else 0.0
+            (ends if span["label"] == "eot" else pauses).append(score)
+print(f"{len(ends)} finished turns, {len(pauses)} pauses inside a turn")
+for limit in (0.35, 0.45, 0.5, 0.55, 0.6):
+    print(f"limit {limit}: answered early {np.mean(np.array(ends) >= limit):.1%}, cut off {np.mean(np.array(pauses) >= limit):.1%}")

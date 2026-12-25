@@ -39,5 +39,3 @@ VoiceChat on a Mac (`mlx_vlm.server`, `/v1/realtime`):
 - Input PCM16 (the card example uses 16000 Hz). Output 22050 Hz. One connection at a time.
 - No echo cancellation. Our audio helper must do it.
 - Tool calls arrive as `response.function.delta`. How to declare tools and return results over this server is not documented.
-
-Turn detection for a cascade: [smart-turn v3](https://huggingface.co/mlx-community/smart-turn-v3).

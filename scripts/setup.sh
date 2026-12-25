@@ -20,13 +20,16 @@ git -C "$home/AmphionLive" checkout --quiet "$COMMIT"
 # --no-deps: the list is complete. A full resolve adds curated-transformers, which breaks the engine.
 VIRTUAL_ENV="$home/venv" uv pip install --quiet --no-deps -r "$here/engine/requirements.txt"
 
-"$home/venv/bin/python" - "$@" <<'PY'
+PYTHONPATH="$here/engine" "$home/venv/bin/python" - "$@" <<'PY'
 import sys
-from huggingface_hub import snapshot_download
+from huggingface_hub import hf_hub_download, snapshot_download
+from turns import TURN_FILE, TURN_MODEL, TURN_REVISION
 
 models = sys.argv[1:] or ["AmphionLive/AmphionLive-1.0-9B-MLX-4bit"]
-for model in [*models, "mlx-community/smart-turn-v3", "mlx-community/Kokoro-82M-bf16"]:
+for model in [*models, "mlx-community/Kokoro-82M-bf16"]:
     print("model:", model, flush=True)
     snapshot_download(model)
+print("model:", TURN_MODEL, flush=True)
+hf_hub_download(TURN_MODEL, TURN_FILE, revision=TURN_REVISION)
 PY
 echo "Ready. In Pi, type /call"

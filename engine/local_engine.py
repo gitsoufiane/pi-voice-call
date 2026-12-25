@@ -27,9 +27,10 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(HOME / "AmphionLive/ma
 
 import numpy as np  # noqa: E402
 
-from turns import FRAME, QUIET_FRAMES, SpeechDetector, TurnGate  # noqa: E402
+from turns import (  # noqa: E402
+    FRAME, QUIET_FRAMES, TURN_FILE, TURN_MODEL, TURN_REVISION, SpeechDetector, TurnGate, TurnJudge,
+)
 
-TURN_MODEL = "mlx-community/smart-turn-v3"
 IDLE_FRAMES = 40  # pause the model after 3.2 s with nothing to hear or say
 WAKE_SPEECH = 0.3  # lower than "talking", so a soft start still wakes the model
 PREROLL_FRAMES = 6  # audio kept while paused, fed first on waking
@@ -205,8 +206,7 @@ def main():
     args = parser.parse_args()
 
     from amphionlive_mlx.engine import AmphionLiveMLXEngine
-    from huggingface_hub import snapshot_download
-    from mlx_audio.vad import load as load_vad
+    from huggingface_hub import hf_hub_download, snapshot_download
 
     commands = queue.Queue()
     threading.Thread(target=read_commands, args=(commands,), daemon=True).start()
@@ -219,8 +219,7 @@ def main():
     synthesize = engine.talker.model.generate
     engine.talker.model.generate = lambda *a, **k: synthesize(*a, **{**k, "speed": settings["speed"]})
     session.drops_superseded_audio = True
-    turn_model = load_vad(snapshot_download(TURN_MODEL, local_files_only=True))
-    judge = lambda samples: turn_model.predict_endpoint(samples, sample_rate=16_000).probability
+    judge = TurnJudge(hf_hub_download(TURN_MODEL, TURN_FILE, revision=TURN_REVISION, local_files_only=True))
     judge(np.zeros(16_000, dtype=np.float32))  # warm up
     detector = SpeechDetector()
     heard = 0.0

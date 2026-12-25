@@ -49,7 +49,7 @@ All of them run on your Mac.
 |---|---|
 | Listen, decide, answer, and send tasks to Pi | [AmphionLive 1.0 9B, 4-bit](https://huggingface.co/AmphionLive/AmphionLive-1.0-9B-MLX-4bit) |
 | Speak | [Kokoro 82M](https://huggingface.co/mlx-community/Kokoro-82M-bf16) |
-| Judge whether you finished your sentence | [Smart Turn v3](https://huggingface.co/mlx-community/smart-turn-v3) |
+| Judge whether you finished your sentence | [DuplexTurn Nano](https://huggingface.co/neilonix88/DuplexTurn) |
 | Detect speech | [Silero VAD](https://github.com/snakers4/silero-vad) |
 
 The task itself is done by the model that you chose in Pi.
@@ -68,9 +68,9 @@ Apple M4 Pro, 48 GB. Mostly computer-made speech and small samples, so read them
 |---|---|
 | You stop talking, the voice starts | 1.0 to 1.3 s |
 | You stop talking, Pi has the task | 2.4 to 2.6 s |
-| Pi is done, the voice reads the result | 0.6 to 0.9 s |
-| Finished sentences answered early (538 real recordings) | 92% |
-| Unfinished sentences cut off (same recordings) | 1% |
+| Pi is done, the voice reads the result | 0.6 to 1.2 s |
+| Finished sentences answered early (1,744 in real English calls) | 65% |
+| Pauses inside a sentence cut off (2,303 in the same calls) | 4% |
 | Speed after 10 minutes of talk | 36 ms per 80 ms of audio (35 ms at the start) |
 
 Method, scripts and what is not measured: [docs/benchmarks.md](docs/benchmarks.md).
@@ -116,4 +116,4 @@ python3 probe/make_clips.py && python3 probe/e2e.py e1   # real Pi and voice mod
 
 ## Licences
 
-This project: Apache 2.0. Setup downloads [AmphionLive](https://github.com/AmphionTeam/AmphionLive) (Apache 2.0), Kokoro (Apache 2.0) and Smart Turn (BSD 2-Clause).
+This project: Apache 2.0. Setup downloads [AmphionLive](https://github.com/AmphionTeam/AmphionLive) (Apache 2.0), Kokoro (Apache 2.0) and DuplexTurn (Apache 2.0).

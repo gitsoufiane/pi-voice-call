@@ -17,8 +17,11 @@ QUIET_FRAMES = 8  # you are "quiet" after 640 ms
 KEPT_PAUSE_FRAMES = 3  # how much of a mid-sentence pause the model hears (240 ms)
 CHECK_FRAMES = 6  # quiet time (480 ms) before asking whether your sentence is finished
 ONSET_FRAMES = 2  # skipped audio that is still fed when you go on, so a soft first sound is not lost
-# On 538 real English clips this ends 92% of finished turns early and cuts off 1% of unfinished ones.
-TURN_DONE = 0.95
+# On LiveKit's eot-bench (real English calls) this ends 65% of finished turns early and cuts off 4% of pauses.
+TURN_DONE = 0.55
+TURN_MODEL = "neilonix88/DuplexTurn"
+TURN_REVISION = "6a27d9c27e9a06edd3d9828b8773257bd5d91732"
+TURN_FILE = "weights/duplexturn-nano/onnx/duplexturn_nano_eou_int8.onnx"
 
 
 class SpeechDetector:
@@ -39,13 +42,43 @@ class SpeechDetector:
         return max(float(self.model(self.tensor(samples[i * 512 : (i + 1) * 512].copy()), RATE)) for i in range(count))
 
 
+class TurnJudge:
+    """DuplexTurn Nano: how likely it is that the speaker finished, from the last 6 s of audio."""
+
+    SAMPLES = 6 * RATE
+
+    def __init__(self, path):
+        import librosa
+        import onnxruntime
+
+        options = onnxruntime.SessionOptions()
+        options.intra_op_num_threads = 4
+        self.session = onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+        self.filters = librosa.filters.mel(sr=RATE, n_fft=400, n_mels=80)
+        self.window = np.hanning(401)[:-1].astype(np.float32)
+
+    def features(self, audio):
+        """Whisper's log-mel spectrogram, with silence added in front of short audio."""
+        audio = np.asarray(audio, dtype=np.float32)[-self.SAMPLES :]
+        audio = np.pad(np.pad(audio, (self.SAMPLES - len(audio), 0)), 200, mode="reflect")
+        frames = np.lib.stride_tricks.sliding_window_view(audio, 400)[::160][: self.SAMPLES // 160]
+        power = np.abs(np.fft.rfft(frames * self.window, axis=1)) ** 2
+        mel = np.log10(np.maximum(self.filters @ power.T, 1e-10))
+        return ((np.maximum(mel, mel.max() - 8.0) + 4.0) / 4.0).astype(np.float32)
+
+    def __call__(self, audio):
+        logits = self.session.run(None, {"mel": self.features(audio)[None]})[0][0]
+        odds = np.exp(logits - logits.max())
+        return float(odds[0] / odds.sum())
+
+
 class TurnGate:
     def __init__(self, detect, judge, wait):
         self.detect, self.judge, self.wait = detect, judge, wait
         self.open = False  # you are in the middle of a turn
         self.quiet = QUIET_FRAMES
         self.silent = 0
-        self.audio = collections.deque(maxlen=8 * RATE // FRAME)  # the turn model hears the last 8 s
+        self.audio = collections.deque(maxlen=TurnJudge.SAMPLES // FRAME)  # what the turn model hears
         self.skipped = collections.deque(maxlen=ONSET_FRAMES)
         self.verdict = None  # probability that the turn is finished, on the frame it was judged
 
